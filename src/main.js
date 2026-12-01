@@ -80,7 +80,6 @@ document.getElementById('app').innerHTML = `
   <section class="hero" id="top">
     <div class="art" id="art">
       <div class="stone-wrap" id="stoneWrap">${moonstone()}</div>
-      <div class="core">${lotus}</div>
     </div>
     <div class="copy">
       <p class="eyebrow"><span lang="si">ආයුබෝවන්</span><i></i><b>Ayubowan</b></p>
