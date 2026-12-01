@@ -30,6 +30,9 @@ body::before {
   opacity: 0.07;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .6 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url%28%23n%29'/%3E%3C/svg%3E");
 }
+/* 3D background canvas sits behind everything */
+#bg { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+#app { position: relative; z-index: 1; }
 h1, h2, h3 { font-family: 'Marcellus', 'Noto Serif Sinhala', serif; font-weight: 400; line-height: 1.1; }
 [lang='si'] { font-family: 'Noto Serif Sinhala', 'Noto Sans Sinhala', serif; letter-spacing: 0; }
 a:focus-visible, .card:focus-visible, button:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
@@ -131,7 +134,7 @@ a:focus-visible, .card:focus-visible, button:focus-visible { outline: 3px solid 
 .cta { display: flex; gap: 0.7rem; flex-wrap: wrap; margin-top: 2rem; }
 
 /* Moonstone */
-.stone-wrap, .bagwrap { position: absolute; inset: 0; transition: transform 0.4s ease-out; }
+.stone-wrap { position: absolute; inset: 0; transition: transform 0.4s ease-out; }
 .stone { width: 100%; height: 100%; display: block; }
 .stone .ring { fill: var(--gold); }
 .stone circle:not([r="2.2"]) { fill: none; stroke: var(--gold); stroke-width: 1; opacity: 0.55; }
@@ -140,16 +143,10 @@ a:focus-visible, .card:focus-visible, button:focus-visible { outline: 3px solid 
 .spin-b { animation: spin 110s linear infinite reverse; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
-.hero-bag {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 34%;
-  margin: -19% 0 0 -17%;
-  filter: drop-shadow(0 22px 28px rgba(0, 0, 0, 0.4));
-  animation: float 6s ease-in-out infinite;
-}
-@keyframes float { 50% { transform: translateY(-12px); } }
+/* Lotus at the heart of the moonstone */
+.core { position: absolute; left: 50%; top: 50%; width: 20%; color: var(--gold); transform: translate(-50%, -50%); animation: breathe 5s ease-in-out infinite; }
+.core svg { display: block; width: 100%; }
+@keyframes breathe { 50% { transform: translate(-50%, -50%) scale(1.1); } }
 
 /* Load sequence (starts once the splash lifts) */
 .hero .art, .hero .copy > * { opacity: 0; }
@@ -180,14 +177,14 @@ a:focus-visible, .card:focus-visible, button:focus-visible { outline: 3px solid 
 @keyframes grow { to { width: 100%; } }
 
 /* Marquee */
-.marquee { overflow: hidden; border-block: 1px solid var(--line); background: var(--deep); padding: 1rem 0; }
+.marquee { overflow: hidden; border-block: 1px solid var(--line); background: rgba(8, 30, 26, 0.7); padding: 1rem 0; }
 .track { display: flex; width: max-content; animation: slide 50s linear infinite; }
 .track span { white-space: nowrap; padding-inline: 1.6rem; color: var(--gold); font-family: 'Marcellus', 'Noto Serif Sinhala', serif; font-size: 1.1rem; display: inline-flex; align-items: center; }
 .track span::after { content: ''; width: 0.45rem; height: 0.45rem; background: var(--gold); transform: rotate(45deg); margin-left: 3.2rem; opacity: 0.8; }
 @keyframes slide { to { transform: translateX(-25%); } }
 
 /* Dumbara-inspired woven band */
-.band { height: 26px; background: var(--deep) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='24' viewBox='0 0 48 24'%3E%3Cg fill='none' stroke='%23d4a24c' stroke-width='1.2'%3E%3Cpath d='M0 12L12 1L24 12L12 23Z'/%3E%3Cpath d='M24 12L36 1L48 12L36 23Z'/%3E%3Cpath d='M12 12L18 6L24 12L18 18Z'/%3E%3Cpath d='M36 12L42 6L48 12L42 18Z'/%3E%3C/g%3E%3Cg fill='%23d4a24c'%3E%3Ccircle cx='12' cy='12' r='1.8'/%3E%3Ccircle cx='36' cy='12' r='1.8'/%3E%3C/g%3E%3C/svg%3E") repeat-x center; border-block: 1px solid var(--line); }
+.band { height: 26px; background: rgba(8, 30, 26, 0.7) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='24' viewBox='0 0 48 24'%3E%3Cg fill='none' stroke='%23d4a24c' stroke-width='1.2'%3E%3Cpath d='M0 12L12 1L24 12L12 23Z'/%3E%3Cpath d='M24 12L36 1L48 12L36 23Z'/%3E%3Cpath d='M12 12L18 6L24 12L18 18Z'/%3E%3Cpath d='M36 12L42 6L48 12L42 18Z'/%3E%3C/g%3E%3Cg fill='%23d4a24c'%3E%3Ccircle cx='12' cy='12' r='1.8'/%3E%3Ccircle cx='36' cy='12' r='1.8'/%3E%3C/g%3E%3C/svg%3E") repeat-x center; border-block: 1px solid var(--line); }
 
 /* Section scaffolding */
 .collection, .craft, .about, .contact { padding: 6.5rem clamp(1.25rem, 6vw, 6rem); }
@@ -235,7 +232,7 @@ a:focus-visible, .card:focus-visible, button:focus-visible { outline: 3px solid 
 .step p { color: var(--muted); max-width: 22rem; }
 
 /* About */
-.about { background: var(--maroon); text-align: center; }
+.about { background: rgba(74, 26, 23, 0.5); text-align: center; }
 .about p:not(.kicker) { max-width: 40rem; margin: 1.2rem auto 0; color: var(--muted); font-size: 1.12rem; }
 .lotus { width: 6.5rem; margin: 0 auto 1.2rem; color: var(--gold); }
 
@@ -249,7 +246,7 @@ a:focus-visible, .card:focus-visible, button:focus-visible { outline: 3px solid 
 footer {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem;
   padding: 2rem clamp(1.25rem, 6vw, 6rem) 2.5rem;
-  font-size: 0.85rem; color: var(--muted); background: var(--deep);
+  font-size: 0.85rem; color: var(--muted); background: rgba(8, 30, 26, 0.85);
 }
 .flogo { font-family: 'Noto Serif Sinhala', serif; font-weight: 800; font-size: 1.6rem; color: var(--gold); }
 

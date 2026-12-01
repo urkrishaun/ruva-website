@@ -1,5 +1,6 @@
 import site from '../content/site.json';
 import productData from '../content/products.json';
+import { initBackground } from './bg.js';
 import './style.css';
 
 const items = productData.items || [];
@@ -53,7 +54,6 @@ const lotus = `
     <path d="M0 30 C34 34 56 22 58 6 C40 8 14 16 0 30Z"/>
   </g></svg>`;
 
-const first = items[0] || {};
 const words = ['Handmade', 'අතින් සාදන ලද', 'Small batch', 'Made in Sri Lanka', 'ශ්‍රී ලංකාවේ නිපදවන ලදී', 'Finished by hand'];
 const marqueeRow = words.map((w) => `<span>${esc(w)}</span>`).join('');
 
@@ -80,7 +80,7 @@ document.getElementById('app').innerHTML = `
   <section class="hero" id="top">
     <div class="art" id="art">
       <div class="stone-wrap" id="stoneWrap">${moonstone()}</div>
-      <div class="bagwrap" id="bagWrap">${bagSvg(first.color, first.accent, 'hero-bag')}</div>
+      <div class="core">${lotus}</div>
     </div>
     <div class="copy">
       <p class="eyebrow"><span lang="si">ආයුබෝවන්</span><i></i><b>Ayubowan</b></p>
@@ -215,14 +215,12 @@ onScroll();
 
 const art = document.getElementById('art');
 const stoneWrap = document.getElementById('stoneWrap');
-const bagWrap = document.getElementById('bagWrap');
 if (!reduce && window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
   window.addEventListener('pointermove', (e) => {
     const r = art.getBoundingClientRect();
     const x = (e.clientX - (r.left + r.width / 2)) / window.innerWidth;
     const y = (e.clientY - (r.top + r.height / 2)) / window.innerHeight;
     stoneWrap.style.transform = `translate(${(x * -26).toFixed(1)}px, ${(y * -26).toFixed(1)}px)`;
-    bagWrap.style.transform = `translate(${(x * 38).toFixed(1)}px, ${(y * 38).toFixed(1)}px)`;
   });
 }
 
@@ -298,4 +296,11 @@ if ('IntersectionObserver' in window && !reduce) {
     el.style.transitionDelay = `${(i % 3) * 110}ms`;
     io.observe(el);
   });
+}
+
+/* ---------- 3D background ---------- */
+try {
+  initBackground();
+} catch (err) {
+  console.warn('3D background unavailable', err);
 }
