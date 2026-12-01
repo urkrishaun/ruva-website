@@ -175,13 +175,16 @@ footer { text-align: center; padding: 2rem 1rem 3rem; font-size: 0.85rem; color:
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
-.logo, .wordmark {
+
+/* No text selection or image dragging anywhere on the site */
+html, body {
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
-::selection {
-  background: var(--gold);
-  color: var(--forest);
+img, svg {
+  -webkit-user-drag: none;
+  user-drag: none;
 }
