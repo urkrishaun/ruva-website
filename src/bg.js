@@ -3,8 +3,9 @@ import * as THREE from 'three';
 const lerp = (a, b, t) => a + (b - a) * t;
 const smooth = (t) => t * t * (3 - 2 * t);
 
-/* A golden lotus, dotted halos and drifting gold dust that bloom, move and
-   change colour as the page scrolls. Drawn behind all the content. */
+/* A very faint, slowly turning 3D "moonstone" of stepped gold rings plus a little
+   gold dust. It drifts and tilts as the page scrolls and the page colour shifts.
+   Everything is thin lines at low opacity so it never competes with the text. */
 export function initBackground() {
   const canvas = document.getElementById('bg');
   if (!canvas) return;
@@ -23,72 +24,35 @@ export function initBackground() {
   const isMobile = () => window.innerWidth < 900;
 
   const GOLD = new THREE.Color('#d4a24c');
-  const LIGHT = new THREE.Color('#f3d58b');
 
-  /* ----- Petal (a curved leaf shape, pointing up from the origin) ----- */
-  const shape = new THREE.Shape();
-  shape.moveTo(0, 0);
-  shape.bezierCurveTo(0.38, 0.25, 0.32, 0.85, 0, 1.15);
-  shape.bezierCurveTo(-0.32, 0.85, -0.38, 0.25, 0, 0);
-  const fillGeo = new THREE.ShapeGeometry(shape, 14);
-  const pos = fillGeo.attributes.position;
-  for (let i = 0; i < pos.count; i++) pos.setZ(i, -pos.getY(i) * pos.getY(i) * 0.22);
-  const edgeGeo = new THREE.EdgesGeometry(fillGeo, 40);
-
-  const rig = new THREE.Group(); // position, scale and tilt
-  const lotus = new THREE.Group(); // spins around the flower's own axis
-  rig.add(lotus);
+  /* ----- Stepped rings (like the carved steps of a moonstone) ----- */
+  const rig = new THREE.Group(); // position, scale, tilt
+  const disc = new THREE.Group(); // turns slowly
+  rig.add(disc);
   scene.add(rig);
 
-  const layerDefs = [
-    { n: 12, len: 1.0, off: 0, open: 1.0, color: GOLD },
-    { n: 12, len: 0.8, off: Math.PI / 12, open: 0.85, color: LIGHT },
-    { n: 8, len: 0.55, off: Math.PI / 8, open: 0.65, color: GOLD },
-  ];
-  const layers = layerDefs.map((d) => {
-    const fillMat = new THREE.MeshBasicMaterial({
-      color: d.color, transparent: true, opacity: 0.1, side: THREE.DoubleSide,
-      depthWrite: false, blending: THREE.AdditiveBlending,
-    });
-    const lineMat = new THREE.LineBasicMaterial({ color: d.color, transparent: true, opacity: 0.6 });
-    const tilts = [];
-    for (let i = 0; i < d.n; i++) {
-      const pivot = new THREE.Group();
-      pivot.rotation.y = d.off + (i / d.n) * Math.PI * 2;
-      pivot.scale.setScalar(d.len);
-      const tilt = new THREE.Group();
-      tilt.add(new THREE.Mesh(fillGeo, fillMat));
-      tilt.add(new THREE.LineSegments(edgeGeo, lineMat));
-      pivot.add(tilt);
-      lotus.add(pivot);
-      tilts.push(tilt);
-    }
-    return { ...d, fillMat, lineMat, tilts };
-  });
-
-  /* ----- Dotted halos around the flower ----- */
-  const ringMat = new THREE.PointsMaterial({ color: GOLD, size: 0.055, transparent: true, opacity: 0.6, depthWrite: false });
-  function ring(r, n) {
+  const dotMat = new THREE.PointsMaterial({ color: GOLD, size: 0.045, transparent: true, opacity: 0.1, depthWrite: false });
+  const lineMat = new THREE.LineBasicMaterial({ color: GOLD, transparent: true, opacity: 0.1 });
+  const radii = [1.2, 1.8, 2.4, 3.0, 3.6, 4.2, 4.8, 5.4, 6.0];
+  const rings = radii.map((r, i) => {
+    const dotted = i % 2 === 0;
+    const n = dotted ? Math.round(r * 42) : 160;
     const p = new Float32Array(n * 3);
-    for (let i = 0; i < n; i++) {
-      const a = (i / n) * Math.PI * 2;
-      p[i * 3] = Math.cos(a) * r;
-      p[i * 3 + 2] = Math.sin(a) * r;
+    for (let k = 0; k < n; k++) {
+      const a = (k / n) * Math.PI * 2;
+      p[k * 3] = Math.cos(a) * r;
+      p[k * 3 + 2] = Math.sin(a) * r;
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(p, 3));
-    const pts = new THREE.Points(g, ringMat);
-    rig.add(pts);
-    return pts;
-  }
-  const r1 = ring(2.3, 96);
-  const r2 = ring(3.1, 128);
-  const r3 = ring(3.9, 160);
-  r2.rotation.x = 0.35;
-  r3.rotation.z = 0.28;
+    const obj = dotted ? new THREE.Points(g, dotMat) : new THREE.LineLoop(g, lineMat);
+    obj.position.y = i * 0.1 - 0.4; // each ring sits a little higher: a shallow stepped bowl
+    disc.add(obj);
+    return { obj, speed: (i % 2 ? -1 : 1) * (0.012 + i * 0.004) };
+  });
 
-  /* ----- Gold dust ----- */
-  const count = isMobile() ? 450 : 900;
+  /* ----- A little gold dust ----- */
+  const count = isMobile() ? 260 : 520;
   const dust = new Float32Array(count * 3);
   for (let i = 0; i < count; i++) {
     dust[i * 3] = (Math.random() - 0.5) * 28;
@@ -97,19 +61,17 @@ export function initBackground() {
   }
   const dustGeo = new THREE.BufferGeometry();
   dustGeo.setAttribute('position', new THREE.BufferAttribute(dust, 3));
-  const dustMat = new THREE.PointsMaterial({
-    color: LIGHT, size: 0.05, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending,
-  });
+  const dustMat = new THREE.PointsMaterial({ color: GOLD, size: 0.035, transparent: true, opacity: 0.22, depthWrite: false });
   const dustPts = new THREE.Points(dustGeo, dustMat);
   scene.add(dustPts);
 
-  /* ----- Scroll keyframes: where the flower sits in each section ----- */
+  /* ----- Scroll keyframes: where the rings sit in each section ----- */
   const defs = [
-    { id: null, x: 0, y: 0.2, s: 1.5, tilt: 1.15, open: 0.25, a: 0.6, bg: '#0d2b25' },
-    { id: 'collection', x: 3.4, y: 0, s: 1.3, tilt: 0.95, open: 0.6, a: 0.55, bg: '#0f3731' },
-    { id: 'craft', x: -3.4, y: 0, s: 1.3, tilt: 0.75, open: 0.85, a: 0.4, bg: '#10312c' },
-    { id: 'about', x: 0, y: 0, s: 1.9, tilt: 0.5, open: 1, a: 0.45, bg: '#2b1411' },
-    { id: 'contact', x: 0, y: -0.4, s: 1.6, tilt: 1.2, open: 0.5, a: 0.5, bg: '#0a2420' },
+    { id: null, x: 0, y: 0, s: 1.7, tilt: 1.15, a: 0.07, bg: '#0d2b25' },
+    { id: 'collection', x: -4.6, y: 0.6, s: 1.3, tilt: 0.9, a: 0.12, bg: '#0f3731' },
+    { id: 'craft', x: 4.6, y: -0.4, s: 1.3, tilt: 0.7, a: 0.11, bg: '#10312c' },
+    { id: 'about', x: 0, y: 0, s: 1.9, tilt: 0.45, a: 0.09, bg: '#2b1411' },
+    { id: 'contact', x: 0, y: -0.6, s: 1.7, tilt: 1.1, a: 0.1, bg: '#0a2420' },
   ];
   let keys = [];
   function computeKeys() {
@@ -128,7 +90,7 @@ export function initBackground() {
     });
   }
 
-  const NUM = ['x', 'y', 's', 'tilt', 'open', 'a'];
+  const NUM = ['x', 'y', 's', 'tilt', 'a'];
   const tmpColor = new THREE.Color();
   function sample(scroll) {
     let i = 0;
@@ -156,44 +118,35 @@ export function initBackground() {
   const cur = { ...sample(window.scrollY) };
   delete cur.color;
   const bgNow = sample(window.scrollY).color.clone();
-  let spin = 0;
   let vel = 0;
   let lastY = window.scrollY;
   const clock = new THREE.Clock();
 
   function frame() {
     const dt = Math.min(clock.getDelta(), 0.05);
+    const t = clock.elapsedTime;
     const y = window.scrollY;
-    vel = lerp(vel, y - lastY, 0.15);
+    vel = lerp(vel, y - lastY, 0.1);
     lastY = y;
 
     const target = sample(y);
-    NUM.forEach((k) => (cur[k] = lerp(cur[k], target[k], 0.06)));
-    bgNow.lerp(target.color, 0.06);
+    NUM.forEach((k) => (cur[k] = lerp(cur[k], target[k], 0.05)));
+    bgNow.lerp(target.color, 0.05);
     document.body.style.backgroundColor = '#' + bgNow.getHexString();
 
     const m = isMobile();
-    rig.position.set(cur.x * (m ? 0.3 : 1), cur.y + (m ? 0.9 : 0), 0);
-    rig.scale.setScalar(cur.s * (m ? 0.72 : 1));
+    rig.position.set(cur.x * (m ? 0.25 : 1), cur.y, 0);
+    rig.scale.setScalar(cur.s * (m ? 0.8 : 1));
     rig.rotation.x = cur.tilt;
+    rig.rotation.z = Math.sin(t * 0.12) * 0.05;
 
-    spin += dt * 0.1 + vel * 0.0025;
-    lotus.rotation.y = spin;
-    r1.rotation.y += dt * 0.12 + vel * 0.002;
-    r2.rotation.y -= dt * 0.09 + vel * 0.0015;
-    r3.rotation.y += dt * 0.06 + vel * 0.001;
+    rings.forEach((r) => (r.obj.rotation.y += dt * r.speed + vel * 0.0004 * Math.sign(r.speed)));
 
-    layers.forEach((l) => {
-      const ang = 0.05 + cur.open * 1.4 * l.open;
-      l.tilts.forEach((t) => (t.rotation.x = ang));
-      l.fillMat.opacity = 0.16 * cur.a;
-      l.lineMat.opacity = 1.1 * cur.a;
-    });
-    ringMat.opacity = 0.9 * cur.a;
+    dotMat.opacity = cur.a;
+    lineMat.opacity = cur.a * 0.8;
 
-    dustPts.rotation.y += dt * 0.012;
-    dustPts.position.y = y * 0.0007;
-    dustMat.opacity = 0.35 + Math.min(Math.abs(vel) * 0.02, 0.35);
+    dustPts.rotation.y += dt * 0.008;
+    dustPts.position.y = y * 0.0005;
 
     renderer.render(scene, camera);
     requestAnimationFrame(frame);
